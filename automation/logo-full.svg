@@ -1,28 +1,29 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 96" width="360" height="96" role="img" aria-label="AI 트렌드 다락방">
   <defs>
-    <linearGradient id="orbGradF" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#00ffa3"/>
-      <stop offset="0.45" stop-color="#00c2ff"/>
-      <stop offset="1" stop-color="#a24dff"/>
+    <linearGradient id="dlNeonF" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#00FFC6"/>
+      <stop offset="0.5" stop-color="#00B7FF"/>
+      <stop offset="1" stop-color="#B14DFF"/>
     </linearGradient>
-    <radialGradient id="orbCoreF" cx="0.35" cy="0.3" r="0.9">
-      <stop offset="0" stop-color="#0e1524"/>
-      <stop offset="1" stop-color="#050810"/>
-    </radialGradient>
-    <filter id="orbGlowF" x="-40%" y="-40%" width="180%" height="180%">
-      <feGaussianBlur stdDeviation="2.4" result="b"/>
+    <linearGradient id="dlChipF" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#121B36"/>
+      <stop offset="1" stop-color="#070A14"/>
+    </linearGradient>
+    <filter id="dlGlowF" filterUnits="userSpaceOnUse" x="0" y="0" width="96" height="96">
+      <feGaussianBlur stdDeviation="2" result="b"/>
       <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
     </filter>
   </defs>
   <g transform="translate(14,14) scale(0.72)">
-    <circle cx="48" cy="48" r="42" fill="url(#orbCoreF)"/>
-    <circle cx="48" cy="48" r="42" fill="none" stroke="url(#orbGradF)" stroke-width="3.5" filter="url(#orbGlowF)"/>
-    <ellipse cx="48" cy="48" rx="41" ry="14" fill="none" stroke="url(#orbGradF)" stroke-width="2" opacity="0.5" transform="rotate(-24 48 48)"/>
-    <g fill="none" stroke="url(#orbGradF)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" filter="url(#orbGlowF)">
-      <path d="M30 64 L48 48 L66 64" opacity="0.45"/>
-      <path d="M30 48 L48 32 L66 48"/>
+    <rect width="96" height="96" rx="24" fill="#05070E"/>
+    <path d="M34 14V22M48 14V22M62 14V22M34 74V82M48 74V82M62 74V82M14 34H22M14 48H22M14 62H22M74 34H82M74 48H82M74 62H82"
+          stroke="url(#dlNeonF)" stroke-width="3" stroke-linecap="round" opacity="0.85"/>
+    <rect x="22" y="22" width="52" height="52" rx="10" fill="url(#dlChipF)" stroke="url(#dlNeonF)" stroke-width="3" filter="url(#dlGlowF)"/>
+    <g fill="none" stroke="url(#dlNeonF)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" filter="url(#dlGlowF)">
+      <path d="M33 52 L48 38 L63 52"/>
+      <path d="M38 51 V62 H58 V51"/>
     </g>
-    <circle cx="48" cy="28" r="4" fill="#00ffa3" filter="url(#orbGlowF)"/>
+    <circle cx="48" cy="54" r="3.2" fill="#00FFC6" filter="url(#dlGlowF)"/>
   </g>
   <text x="100" y="50" font-family="'Pretendard','Apple SD Gothic Neo','Noto Sans KR',sans-serif" font-size="30" font-weight="800" fill="#0e1524">AI 트렌드 다락방</text>
   <text x="101" y="74" font-family="'Pretendard','Apple SD Gothic Neo',sans-serif" font-size="11" letter-spacing="2" fill="#5b6b85">AI TREND ATTIC — AUTOMATION &amp; CONSULTING</text>
