@@ -39,6 +39,9 @@
       text: text,
       url: url,
       imageUrl: meta('og:image'),
+      // 크기를 알려 줘야 카톡이 썸네일을 잘라내지 않고 원래 비율(1200x630)로 보여 줘요
+      imageWidth: parseInt(meta('og:image:width'), 10) || undefined,
+      imageHeight: parseInt(meta('og:image:height'), 10) || undefined,
     }
   }
 
@@ -51,7 +54,7 @@
         var link = { webUrl: c.url, mobileWebUrl: c.url }
         window.Kakao.Share.sendDefault({
           objectType: 'feed',
-          content: { title: c.title, description: c.description, imageUrl: c.imageUrl, link: link },
+          content: { title: c.title, description: c.description, imageUrl: c.imageUrl, imageWidth: c.imageWidth, imageHeight: c.imageHeight, link: link },
           buttons: [{ title: '나도 해보기', link: link }],
         })
         return
