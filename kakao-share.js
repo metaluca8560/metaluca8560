@@ -69,16 +69,18 @@
 
   function mount() {
     if (window.AppsInToss) return
-    var anchor = document.querySelector('button[onclick="shareResult()"]')
-    if (!anchor || document.getElementById('kakaoShareBtn')) return
-    var btn = document.createElement('button')
-    btn.id = 'kakaoShareBtn'
-    btn.type = 'button'
-    btn.className = anchor.className
-    btn.textContent = '💬 카톡 공유'
-    btn.style.cssText = 'background:#FEE500;color:#191919;border-color:#FEE500;font-weight:700'
-    btn.addEventListener('click', shareKakao)
-    anchor.insertAdjacentElement('afterend', btn)
+    // 공유하기 버튼이 여러 곳(예: 룰렛 결과, AI 결과)에 있으면 각각 옆에 붙여요
+    document.querySelectorAll('button[onclick="shareResult()"]').forEach(function (anchor) {
+      var next = anchor.nextElementSibling
+      if (next && next.classList.contains('kakao-share-btn')) return
+      var btn = document.createElement('button')
+      btn.type = 'button'
+      btn.className = anchor.className + ' kakao-share-btn'
+      btn.textContent = '💬 카톡 공유'
+      btn.style.cssText = 'background:#FEE500;color:#191919;border-color:#FEE500;font-weight:700'
+      btn.addEventListener('click', shareKakao)
+      anchor.insertAdjacentElement('afterend', btn)
+    })
   }
 
   window.shareKakao = shareKakao
