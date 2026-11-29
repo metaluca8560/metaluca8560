@@ -90,8 +90,10 @@
       btn.className = anchor.className + ' kakao-share-btn'
       btn.textContent = '💬 카톡 공유'
       btn.style.cssText = 'background:#FEE500;color:#191919;border-color:#FEE500;font-weight:700'
-      // 버튼이 가로로 나란한 줄(flex)이 아니라 세로로 쌓이는 곳이면 위 간격을 줘요
-      if (getComputedStyle(anchor.parentElement).display.indexOf('flex') === -1) btn.style.marginTop = '10px'
+      // 버튼 줄 모양에 맞춰요: 격자(grid)면 한 줄을 통째로 쓰고, 세로로 쌓이는 곳이면 위 간격을 줘요
+      var layout = getComputedStyle(anchor.parentElement).display
+      if (layout.indexOf('grid') !== -1) btn.style.gridColumn = '1 / -1'
+      else if (layout.indexOf('flex') === -1) btn.style.marginTop = '10px'
       btn.addEventListener('click', function () { shareKakao(anchor) })
       anchor.insertAdjacentElement('afterend', btn)
     })
