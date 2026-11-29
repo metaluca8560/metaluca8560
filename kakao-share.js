@@ -29,8 +29,16 @@
     })
   }
 
-  function shareContent() {
-    var text = typeof window.buildShareText === 'function' ? window.buildShareText() : document.title
+  // 공유 문구: 버튼의 data-kakao-share="함수이름" → 페이지의 buildShareText() → 페이지 제목 순
+  function shareText(anchor) {
+    var fn = anchor && anchor.getAttribute('data-kakao-share')
+    if (fn && typeof window[fn] === 'function') return window[fn]()
+    if (typeof window.buildShareText === 'function') return window.buildShareText()
+    return document.title
+  }
+
+  function shareContent(anchor) {
+    var text = shareText(anchor)
     var lines = String(text).split('\n')
     var url = location.href.split('#')[0]
     return {
@@ -45,8 +53,8 @@
     }
   }
 
-  async function shareKakao() {
-    var c = shareContent()
+  async function shareKakao(anchor) {
+    var c = shareContent(anchor)
     if (KAKAO_JS_KEY) {
       try {
         await loadSdk()
@@ -72,8 +80,9 @@
 
   function mount() {
     if (window.AppsInToss) return
-    // 공유하기 버튼이 여러 곳(예: 룰렛 결과, AI 결과)에 있으면 각각 옆에 붙여요
-    document.querySelectorAll('button[onclick="shareResult()"]').forEach(function (anchor) {
+    // 공유하기 버튼이 여러 곳(예: 룰렛 결과, AI 결과)에 있으면 각각 옆에 붙여요.
+    // onclick="shareResult()" 버튼, 또는 data-kakao-share 속성을 단 버튼이 기준이에요.
+    document.querySelectorAll('button[onclick="shareResult()"], button[data-kakao-share]').forEach(function (anchor) {
       var next = anchor.nextElementSibling
       if (next && next.classList.contains('kakao-share-btn')) return
       var btn = document.createElement('button')
@@ -81,7 +90,9 @@
       btn.className = anchor.className + ' kakao-share-btn'
       btn.textContent = '💬 카톡 공유'
       btn.style.cssText = 'background:#FEE500;color:#191919;border-color:#FEE500;font-weight:700'
-      btn.addEventListener('click', shareKakao)
+      // 버튼이 가로로 나란한 줄(flex)이 아니라 세로로 쌓이는 곳이면 위 간격을 줘요
+      if (getComputedStyle(anchor.parentElement).display.indexOf('flex') === -1) btn.style.marginTop = '10px'
+      btn.addEventListener('click', function () { shareKakao(anchor) })
       anchor.insertAdjacentElement('afterend', btn)
     })
   }

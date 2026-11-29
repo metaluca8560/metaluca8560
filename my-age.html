@@ -208,7 +208,7 @@
       <div id="lifeList"></div>
     </div>
 
-    <button class="share-btn" id="shareBtn">친구한테 "너 몇살이지?" 물어보기</button>
+    <button class="share-btn" id="shareBtn" data-kakao-share="ageShareText">친구한테 "너 몇살이지?" 물어보기</button>
     <button class="reset-btn" id="resetBtn">생년월일 다시 입력</button>
   </div>
 
@@ -395,6 +395,9 @@
     $('inputCard').style.display = 'block';
   });
 
+  // 카톡 공유(kakao-share.js)가 쓰는 문구 — 생일·나이는 넣지 않아요(개인정보)
+  window.ageShareText = () => '🎂 나 몇살이지?\n만나이·보험나이·인생 나이, 생일 하나로 3초 만에 확인! 너는 몇살이야?';
+
   $('shareBtn').addEventListener('click', async () => {
     const shareData = {
       title: '나 몇살이지?',
@@ -424,5 +427,6 @@
   } catch (e) {}
 })();
 </script>
+<script src="kakao-share.js" defer></script>
 </body>
 </html>
