@@ -8,6 +8,8 @@ const here = dirname(fileURLToPath(import.meta.url));
 const src = readFileSync(join(here, '..', 'trash-guide.html'), 'utf8');
 
 let out = src
+  // 카카오톡 공유는 웹 전용 — 미니앱은 토스 공유만 써요
+  .replace(/\s*<script src="kakao-share\.js" defer><\/script>/, '')
   // 파비콘은 번들에 없으므로 제거
   .replace(/\s*<link rel="icon"[^>]*>/, '')
   // 앱인토스 가이드라인: 미니앱 밖으로 나가는 링크 금지 → 네이버 검색 링크를 안내 문구로 교체

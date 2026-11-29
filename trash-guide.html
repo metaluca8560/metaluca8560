@@ -197,6 +197,9 @@
   .free-call .fc-desc { font-size: 0.78rem; color: var(--muted); margin-top: 3px; line-height: 1.5; }
   .free-call .fc-desc strong { color: var(--accent); }
 
+  .share-row { display: flex; gap: 8px; margin-bottom: 14px; }
+  .share-row button { flex: 1; padding: 13px 0; border-radius: 14px; font-size: 0.92rem; font-weight: 700;
+    font-family: inherit; cursor: pointer; border: 1px solid var(--border); background: var(--card2); color: var(--text); }
   footer { text-align: center; font-size: 0.72rem; color: var(--muted); opacity: 0.65; line-height: 1.7; margin-top: 10px; }
 </style>
 </head>
@@ -224,6 +227,9 @@
       <div class="chips" id="chips"></div>
     </div>
     <div class="results" id="results"></div>
+    <div class="share-row">
+      <button type="button" id="shareBtn" data-kakao-share="trashShareText">친구한테 알려주기 📤</button>
+    </div>
     <div class="card">
       <div class="section-title">분리배출 4원칙</div>
       <div class="rules4">
@@ -716,10 +722,32 @@
 
   const norm = s => s.replace(/\s+/g, '').toLowerCase();
 
+  // ── 공유: 마지막으로 찾은 품목이 있으면 그 답을, 없으면 앱 소개를 보낸다 ──
+  let lastHit = null;
+  // 첫 줄은 카톡 카드 제목, 나머지는 설명 (kakao-share.js가 data-kakao-share로 불러요)
+  window.trashShareText = function () {
+    if (lastHit) return '🗑️ 버릴까말까\n‘' + lastHit.n + '’은(는) ' + lastHit.b + '! 헷갈리는 분리배출, 너도 찾아봐';
+    return '🗑️ 버릴까말까\n즉석밥 용기, 깨진 유리, 우산… 헷갈리는 분리배출 3초 검색!';
+  };
+  document.getElementById('shareBtn').addEventListener('click', function () {
+    const text = window.trashShareText();
+    const url = location.href.split('#')[0];
+    try {
+      if (window.AppsInToss && window.AppsInToss.share) {
+        Promise.resolve(window.AppsInToss.getTossShareLink ? window.AppsInToss.getTossShareLink() : '')
+          .catch(function () { return ''; })
+          .then(function (link) { window.AppsInToss.share({ message: link ? text + '\n' + link : text }); });
+        return;
+      }
+    } catch (e) {}
+    if (navigator.share) { navigator.share({ title: '버릴까말까', text: text, url: url }).catch(function () {}); return; }
+    if (navigator.clipboard) navigator.clipboard.writeText(text + '\n' + url).then(function () { alert('공유 문구가 복사됐어요!'); });
+  });
+
   function search(raw) {
     const term = norm(raw || '');
     resultsEl.innerHTML = '';
-    if (!term) return;
+    if (!term) { lastHit = null; return; }
 
     const scored = [];
     for (const item of ITEMS) {
@@ -737,6 +765,7 @@
     }
     scored.sort((a, b) => b[0] - a[0]);
     const top = scored.slice(0, 8);
+    lastHit = top.length ? top[0][1] : null;
 
     if (!top.length) {
       resultsEl.innerHTML = '<div class="card no-result">아직 사전에 없는 품목이에요 🥲<br>' +
@@ -787,5 +816,6 @@
   regionInput.addEventListener('keydown', e => { if (e.key === 'Enter') findRegion(); });
 })();
 </script>
+<script src="kakao-share.js" defer></script>
 </body>
 </html>
