@@ -4,6 +4,14 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
 <title>구독료 다이어트 — AI 트렌드 다락방</title>
+<meta name="description" content="쓰는 구독만 고르면 1년 총액과 아낄 돈을 바로 보여드려요." />
+<meta property="og:title" content="내 구독료, 1년이면 얼마? — 구독료 다이어트" />
+<meta property="og:description" content="쓰는 구독만 고르면 1년 총액과 아낄 돈을 바로 보여드려요." />
+<meta property="og:image" content="https://metaluca8560.vercel.app/subdiet-og.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:url" content="https://metaluca8560.vercel.app/subscription-diet.html" />
+<meta property="og:type" content="website" />
 <style>
   :root { --bg:#0f1115; --card:#171a21; --line:#252a34; --text:#e8eaed; --muted:#9aa0aa;
           --accent:#3182f6; --warn:#ff6b6b; --good:#51cf66; }
@@ -120,7 +128,7 @@
     <div class="bar">
       <button id="toDiet">안 쓰는 것 골라내기</button>
       <div style="height:10px"></div>
-      <button class="ghost" id="shareBtn">공유하기</button>
+      <button class="ghost" id="shareBtn" data-kakao-share="subShareText">공유하기</button>
       <div style="height:10px"></div>
       <button class="ghost" id="backToPick">다시 고르기</button>
     </div>
@@ -550,6 +558,12 @@
     if (navigator.share) { navigator.share({ text: message }).catch(function () {}); }
   }
 
+  // 카톡 공유(kakao-share.js)가 쓰는 문구 — 첫 줄은 카드 제목, 나머지는 설명
+  window.subShareText = function () {
+    var sum = SubMath.summarize(SubMath.monthlyTotal(state.selected, state.prices));
+    return '📺 구독료 다이어트\n저는 구독료로 1년에 ' + won(sum.yearly) + ' 쓰고 있었어요 😱 너도 계산해봐!';
+  };
+
   document.getElementById('shareBtn').onclick = function () {
     var sum = SubMath.summarize(SubMath.monthlyTotal(state.selected, state.prices));
     var text = '저는 구독료로 1년에 ' + won(sum.yearly) + ' 쓰고 있었어요 😱';
@@ -560,5 +574,6 @@
 
   renderChips();
 </script>
+<script src="kakao-share.js" defer></script>
 </body>
 </html>

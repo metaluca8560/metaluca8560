@@ -8,6 +8,8 @@ const here = dirname(fileURLToPath(import.meta.url));
 const src = readFileSync(join(here, '..', 'my-age.html'), 'utf8');
 
 let out = src
+  // 카카오톡 공유는 웹 전용 — 미니앱은 토스 공유만 써요
+  .replace(/\s*<script src="kakao-share\.js" defer><\/script>/, '')
   // 파비콘은 번들에 없으므로 제거
   .replace(/\s*<link rel="icon"[^>]*>/, '')
   // SDK 브릿지 주입 (vite가 모듈로 번들링)

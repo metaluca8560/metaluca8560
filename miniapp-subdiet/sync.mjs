@@ -18,6 +18,8 @@ let out = src;
 // 교체마다 실제로 적용됐는지 따로 확인한다. 하나만 성공하고 지나가면
 // 빌드는 되는데 앱이 조용히 깨진다.
 const replacements = [
+  // 카카오톡 공유는 웹 전용 — 미니앱은 토스 공유만 써요
+  ['<script src="kakao-share.js" defer></script>\n', ''],
   ['<script src="subscription-data.js"></script>', '<script src="/subscription-data.js"></script>'],
   ['<script src="subscription-math.js"></script>', '<script src="/subscription-math.js"></script>'],
   ['</head>', '  <script type="module" src="/src/ait-bridge.js"></script>\n</head>'],
