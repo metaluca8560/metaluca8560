@@ -4,6 +4,14 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
 <title>용돈 속도계 — AI 트렌드 다락방</title>
+<meta name="description" content="예산만 넣으면 오늘 남아 있어야 할 돈과 지금 내 페이스를 바로 보여드려요." />
+<meta property="og:title" content="이번 달 돈, 너무 빨리 쓰나? — 용돈 속도계" />
+<meta property="og:description" content="예산만 넣으면 오늘 남아 있어야 할 돈과 지금 내 페이스를 바로 보여드려요." />
+<meta property="og:image" content="https://metaluca8560.vercel.app/yongdon-og.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:url" content="https://metaluca8560.vercel.app/yongdon-speed.html" />
+<meta property="og:type" content="website" />
 <style>
   :root { --bg:#0f1115; --card:#171a21; --line:#252a34; --text:#e8eaed; --muted:#9aa0aa;
           --ahead:#ff6b6b; --easy:#51cf66; --ontrack:#4dabf7; }
@@ -60,6 +68,7 @@
       <button class="ghost" id="editBtn">남은 돈 고치기</button>
       <button class="ghost" id="spendBtn">쓴 돈 기록</button>
     </div>
+    <button class="ghost" id="shareBtn" data-kakao-share="yongdonShareText">친구한테 알려주기 📤</button>
     <p class="note">이 기록은 서버로 보내지 않고 내 폰에만 저장돼요 🔒</p>
     <div id="adSlot"></div>
   </section>
@@ -146,6 +155,7 @@
       done: '이번 달 예산을 다 썼어요',
     };
     el.textContent = texts[r.state];
+    lastPace = r.state;
     el.style.color = colors[r.state];
 
     var sub = document.getElementById('subText');
@@ -291,7 +301,40 @@
     show('setup');
   };
 
+  // ── 공유: 금액은 개인정보라 빼고 페이스 상태만 보낸다 ──
+  var lastPace = null;
+  var PACE_TEXT = {
+    ahead: '이번 달 돈, 예정보다 빨리 쓰는 중 🏃',
+    easy: '이번 달 돈, 여유 있게 쓰는 중 🌿',
+    onTrack: '이번 달 돈, 딱 맞게 쓰는 중 👌',
+    over: '이번 달 예산, 이미 넘어버렸어요 😱',
+    done: '이번 달 예산, 벌써 다 썼어요 🫠',
+  };
+  // 첫 줄은 카톡 카드 제목, 나머지는 설명 (kakao-share.js가 data-kakao-share로 불러요)
+  window.yongdonShareText = function () {
+    var pace = PACE_TEXT[lastPace] || '예산만 넣으면 지금 내 페이스를 바로 알려줘요';
+    return '🏁 용돈 속도계\n' + pace + ' 너도 페이스 확인해봐!';
+  };
+
+  document.getElementById('shareBtn').onclick = function () {
+    var text = window.yongdonShareText();
+    var url = location.href.split('#')[0];
+    try {
+      if (window.AppsInToss && window.AppsInToss.share) {
+        Promise.resolve(window.AppsInToss.getTossShareLink ? window.AppsInToss.getTossShareLink() : '')
+          .catch(function () { return ''; })
+          .then(function (link) { window.AppsInToss.share({ message: link ? text + '\n' + link : text }); });
+        return;
+      }
+    } catch (e) {}
+    if (navigator.share) { navigator.share({ title: '용돈 속도계', text: text, url: url }).catch(function () {}); return; }
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(text + '\n' + url).then(function () { alert('공유 문구가 복사됐어요!'); }).catch(function () {});
+    }
+  };
+
   start();
 </script>
+<script src="kakao-share.js" defer></script>
 </body>
 </html>

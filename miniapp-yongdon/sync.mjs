@@ -20,6 +20,13 @@ if (out === beforeScriptFix) {
   throw new Error('sync.mjs: budget-math.js 스크립트 태그 교체가 적용되지 않았어요. 원본의 <script src="budget-math.js"></script> 태그가 바뀌거나 사라졌는지 확인하세요.');
 }
 
+// 카카오톡 공유는 웹 전용 — 미니앱은 토스 공유만 써요
+const beforeKakaoStrip = out;
+out = out.replace('\n<script src="kakao-share.js" defer></script>', '');
+if (out === beforeKakaoStrip) {
+  throw new Error('sync.mjs: kakao-share.js 스크립트 태그 제거가 적용되지 않았어요. 원본 태그가 바뀌었는지 확인하세요.');
+}
+
 // SDK 브릿지 주입 (vite가 모듈로 번들링)
 const beforeBridgeInject = out;
 out = out.replace('</head>', '  <script type="module" src="/src/ait-bridge.js"></script>\n</head>');
