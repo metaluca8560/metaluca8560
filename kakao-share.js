@@ -3,14 +3,14 @@
 // 페이지의 기존 공유 버튼(onclick="shareResult()") 옆에 노란 "카톡 공유" 버튼을 붙이고,
 // 페이지가 이미 가진 buildShareText()로 만든 문구 + og:image 썸네일로 카카오 피드 카드를 보내요.
 //
-// 설정: developers.kakao.com > 내 애플리케이션 > 앱 키 > JavaScript 키를 아래에 넣고,
-//       플랫폼 > Web > 사이트 도메인에 배포 주소를 등록하세요.
+// 설정: developers.kakao.com > 앱(봇패밀리) > 플랫폼 키 > Default JS Key 값을 아래에 넣고,
+//       같은 키의 JavaScript SDK 도메인에 배포 주소를 등록하세요.
 //       (https://metaluca8560.vercel.app, https://luca-darakbang.netlify.app)
 // 키가 비어 있으면 모바일 공유 시트(카카오톡 선택 가능) → 클립보드 복사로 대체돼요.
 //
 // 앱인토스(토스 미니앱) 안에서는 버튼을 만들지 않아요. 미니앱은 토스 공유(AppsInToss.share)만 써요.
 (function () {
-  var KAKAO_JS_KEY = ''
+  var KAKAO_JS_KEY = '2dd2f3d13dfab9a931d6d091c93c0c42'
   var SDK_URL = 'https://t1.kakaocdn.net/kakao_js_sdk/2.7.5/kakao.min.js'
 
   function meta(prop) {
