@@ -27,6 +27,8 @@ writeFileSync(join(here, 'public', 'core.js'), core);
 const htmlSrc = readFileSync(join(src, 'index.html'), 'utf8');
 const html = htmlSrc
   .replace(/\s*<link rel="icon"[^>]*\/>/, '')
+  // 카카오톡 공유는 웹 전용 — 미니앱은 토스 공유만 써요
+  .replace(/\s*<script src="\.\.\/kakao-share\.js" defer><\/script>/, '')
   .replace('href="/"', 'href="#"')
   .replace('href="../logo.svg"', 'href="#"')
   .replace(
