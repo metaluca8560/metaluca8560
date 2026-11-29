@@ -18,7 +18,12 @@ cpSync(join(src, 'images'), join(here, 'public', 'images'), { recursive: true })
 let html = readFileSync(join(src, 'index.html'), 'utf8')
   .replace('href="./styles.css"', 'href="/styles.css"')
   .replace('src="./cards-data.js"', 'src="/cards-data.js"')
-  .replace('src="./app.js"', 'src="/app.js"');
+  .replace('src="./app.js"', 'src="/app.js"')
+  // 공유(카톡 포함)는 웹 전용 — 미니앱에는 공유 브릿지가 없어 블록째 뺀다
+  .replace(/\s*<!-- web-share -->[\s\S]*?<!-- \/web-share -->/g, '');
+if (html.includes('kakao-share') || html.includes('btn-share')) {
+  throw new Error('sync.mjs: 웹 전용 공유 블록이 미니앱 빌드에 남아 있어요. <!-- web-share --> 표시가 바뀌었는지 확인하세요.');
+}
 
 writeFileSync(join(here, 'index.html'), html);
 console.log('miniapp-tarot/index.html + public/ generated from ../tarot');

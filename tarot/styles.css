@@ -557,6 +557,14 @@ button:active {
   margin-bottom: 16px;
 }
 
+.share-row {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
 #deep-reading-result {
   width: 100%;
 }

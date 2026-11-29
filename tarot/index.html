@@ -9,6 +9,8 @@
   <meta property="og:title" content="심연의 타로 🐈‍⬛">
   <meta property="og:description" content="타로 78장 × 점성학 × 수비학 — 카드 5장을 뽑으면 AI가 당신의 이야기를 읽어드려요">
   <meta property="og:image" content="https://metaluca8560.vercel.app/tarot/images/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
   <meta property="og:url" content="https://metaluca8560.vercel.app/tarot/">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="./styles.css">
@@ -71,6 +73,11 @@
     <div id="spread-container"></div>
     <div id="summary-bar"></div>
     <button id="btn-deep-reading">심층 리딩 보기</button>
+    <!-- web-share -->
+    <div class="share-row">
+      <button id="btn-share" data-kakao-share="tarotShareText">결과 공유하기</button>
+    </div>
+    <!-- /web-share -->
     <div id="deep-reading-result"></div>
   </section>
 
@@ -84,5 +91,24 @@
 </main>
 <script src="./cards-data.js"></script>
 <script src="./app.js"></script>
+<!-- web-share -->
+<script>
+  // 카톡 공유(kakao-share.js)가 쓰는 문구 — 뽑은 카드 이름(역방향 표시)을 넣는다
+  window.tarotShareText = function () {
+    var names = (typeof drawn !== "undefined" ? drawn : []).map(function (e) {
+      return e.card.nameKo + (e.reversed ? "(역)" : "");
+    });
+    if (!names.length) return "🔮 심연의 타로\n카드 5장을 뽑으면 AI가 당신의 이야기를 읽어드려요";
+    return "🔮 심연의 타로\n내가 뽑은 카드: " + names.join(" · ") + " — 너도 5장 뽑아봐!";
+  };
+  document.getElementById("btn-share").addEventListener("click", function () {
+    var text = window.tarotShareText();
+    var url = location.href.split("#")[0];
+    if (navigator.share) { navigator.share({ title: "심연의 타로", text: text, url: url }).catch(function () {}); return; }
+    if (navigator.clipboard) navigator.clipboard.writeText(text + "\n" + url).then(function () { alert("공유 문구가 복사됐어요!"); });
+  });
+</script>
+<script src="../kakao-share.js" defer></script>
+<!-- /web-share -->
 </body>
 </html>
