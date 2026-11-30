@@ -45,6 +45,9 @@
     }
     .seg button.on { border-color: var(--orange); background: rgba(251,146,60,.1); color: var(--orange); }
     .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .wx { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+    .wx button { border: 1.5px dashed var(--line); background: transparent; color: var(--text); border-radius: 999px; padding: 8px 14px; font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit; }
+    .wx span { font-size: 13px; color: var(--muted); }
     .chips button {
       background: var(--card); border: 1.5px solid var(--line); color: var(--text);
       border-radius: 999px; padding: 10px 16px; font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit;
@@ -148,6 +151,10 @@
   </div>
 
   <div class="section-label">당기는 느낌 (여러 개 OK)</div>
+  <div class="wx" id="wxRow">
+    <button type="button" id="btnWeather">🌦️ 지금 날씨로 고르기</button>
+    <span id="wxText"></span>
+  </div>
   <div class="chips" id="moodChips">
     <button data-v="얼큰한 국물">얼큰한 국물 🌶️</button>
     <button data-v="든든한 밥심">든든한 밥심 🍚</button>
@@ -261,6 +268,46 @@
     }, 70 + i)
   }
 
+  // ── 지금 날씨로 기분 칩 고르기 (기상청 초단기실황, medi-api Worker 경유) ──
+  const WEATHER_API = 'https://medi-api.atlia0318.workers.dev/weather'
+  let lastWeather = ''
+  function pickMood(v) {
+    const b = document.querySelector('#moodChips button[data-v="' + v + '"]')
+    if (b) b.classList.add('on')
+    return b ? b.textContent.trim() : ''
+  }
+  function applyWeather(w) {
+    const t = typeof w.temp === 'number' ? Math.round(w.temp) + '℃' : ''
+    const wet = [1, 2, 3, 5, 6, 7].includes(w.pty)
+    lastWeather = [t, wet ? w.label : ''].filter(Boolean).join(', ')
+    const picked = []
+    if (wet || (typeof w.temp === 'number' && w.temp <= 5)) picked.push(pickMood('얼큰한 국물'))
+    if (typeof w.temp === 'number' && w.temp <= 5) picked.push(pickMood('든든한 밥심'))
+    if (!wet && typeof w.temp === 'number' && w.temp >= 27) picked.push(pickMood('시원한 면'))
+    const now = '지금 ' + (lastWeather || '날씨 확인')
+    document.getElementById('wxText').textContent = picked.length
+      ? now + ' → ' + picked.join(' · ') + ' 골라뒀어요'
+      : now + ' → 무난한 날씨예요, AI가 날씨까지 보고 골라줘요'
+  }
+  document.getElementById('btnWeather').onclick = function () {
+    const out = document.getElementById('wxText')
+    if (!navigator.geolocation) { out.textContent = '이 브라우저는 위치를 못 써요'; return }
+    out.textContent = '날씨 보는 중…'
+    navigator.geolocation.getCurrentPosition(async function (pos) {
+      try {
+        const u = WEATHER_API + '?lat=' + pos.coords.latitude.toFixed(4) + '&lng=' + pos.coords.longitude.toFixed(4)
+        const res = await fetch(u)
+        const w = await res.json()
+        if (!res.ok || w.error) throw new Error(w.error || '날씨 오류')
+        applyWeather(w)
+      } catch (e) { out.textContent = '날씨를 못 불러왔어요. 기분 칩을 직접 골라주세요' }
+    }, function () { out.textContent = '위치 권한을 허용하면 날씨를 볼 수 있어요' }, { timeout: 10000, maximumAge: 600000 })
+  }
+  // 토스 미니앱에서는 위치를 앱인토스 SDK로만 받아야 해서 이 버튼을 숨겨요(웹 전용)
+  document.addEventListener('DOMContentLoaded', function () {
+    if (window.AppsInToss) document.getElementById('wxRow').style.display = 'none'
+  })
+
   async function askAI() {
     document.getElementById('errBox').classList.remove('show')
     document.getElementById('aiResult').classList.remove('show')
@@ -275,6 +322,7 @@
       `- 당기는 느낌: ${moods().join(', ') || '특별히 없음 (알아서 추천)'}`,
       `- 예산: ${segVal('budgetSeg')}`,
       `- 시기: ${month}월 (계절감 반영)`,
+      ...(lastWeather ? [`- 지금 날씨: ${lastWeather}`] : []),
       '',
       '규칙: 반드시 아래 JSON만 출력. 다른 텍스트 금지. 모든 값은 한국어 (영어 혼용 금지).',
       'picks는 정확히 3개, 첫 번째가 최고 추천. emoji는 메뉴와 어울리는 이모지 1개.',
@@ -362,6 +410,7 @@
   function resetForm() {
     document.getElementById('aiResult').classList.remove('show')
     document.querySelectorAll('#moodChips button').forEach(b => b.classList.remove('on'))
+    lastWeather = ''; document.getElementById('wxText').textContent = ''
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
