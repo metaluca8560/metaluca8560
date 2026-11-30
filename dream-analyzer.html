@@ -134,7 +134,7 @@
   </style>
   <script>
     (function () {
-      var GA_ID = '' // Google Analytics 4 측정 ID (예: G-ABC123XYZ) — 넣으면 방문자 통계 수집 시작
+      var GA_ID = 'G-EKGYEJEZ1D' // Google Analytics 4 측정 ID (예: G-ABC123XYZ) — 넣으면 방문자 통계 수집 시작
       if (!GA_ID) return
       var s = document.createElement('script'); s.async = true
       s.src = 'https://www.googletagmanager.com/gtag/js?id=' + GA_ID
@@ -761,6 +761,7 @@ ${symNote}
   }
 
   async function shareKakao() {
+    if (window.gtag) gtag('event', 'share', { method: 'kakao', content_type: 'page', item_id: location.pathname })
     if (!lastShare) { alert('먼저 꿈 분석을 실행해주세요!'); return }
     const url = location.href.split('#')[0]
     const shareText = `🌙 AI 꿈분석기 결과\n${lastShare}`

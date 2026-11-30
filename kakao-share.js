@@ -3,15 +3,37 @@
 // 페이지의 기존 공유 버튼(onclick="shareResult()") 옆에 노란 "카톡 공유" 버튼을 붙이고,
 // 페이지가 이미 가진 buildShareText()로 만든 문구 + og:image 썸네일로 카카오 피드 카드를 보내요.
 //
-// 설정: developers.kakao.com > 앱(봇패밀리) > 플랫폼 키 > Default JS Key 값을 아래에 넣고,
+// 설정: developers.kakao.com > 앱(AI 트렌드 다락방) > 플랫폼 키 > Default JS Key 값을 아래에 넣고,
 //       같은 키의 JavaScript SDK 도메인에 배포 주소를 등록하세요.
 //       (https://metaluca8560.vercel.app, https://luca-darakbang.netlify.app)
 // 키가 비어 있으면 모바일 공유 시트(카카오톡 선택 가능) → 클립보드 복사로 대체돼요.
 //
 // 앱인토스(토스 미니앱) 안에서는 버튼을 만들지 않아요. 미니앱은 토스 공유(AppsInToss.share)만 써요.
+//
+// 측정: 공유 버튼을 누르면 구글 애널리틱스(GA4)에 'share' 이벤트를 보내요.
+//   method = kakao(카톡 버튼) / native(페이지의 원래 공유 버튼), item_id = 페이지 경로
+//   GA 보고서 > 이벤트 > share 에서 어느 앱이 얼마나 공유되는지 볼 수 있어요.
+//   페이지에 GA가 없으면 여기서 불러오고(메인 사이트와 같은 측정 ID), 그때 페이지 방문도 함께 집계돼요.
 (function () {
   var KAKAO_JS_KEY = '2dd2f3d13dfab9a931d6d091c93c0c42'
   var SDK_URL = 'https://t1.kakaocdn.net/kakao_js_sdk/2.7.5/kakao.min.js'
+  var GA_ID = 'G-EKGYEJEZ1D'
+
+  function ensureGa() {
+    if (window.gtag || !GA_ID) return
+    var s = document.createElement('script'); s.async = true
+    s.src = 'https://www.googletagmanager.com/gtag/js?id=' + GA_ID
+    document.head.appendChild(s)
+    window.dataLayer = window.dataLayer || []
+    window.gtag = function () { window.dataLayer.push(arguments) }
+    window.gtag('js', new Date()); window.gtag('config', GA_ID)
+  }
+
+  function track(method) {
+    try {
+      if (window.gtag) window.gtag('event', 'share', { method: method, content_type: 'page', item_id: location.pathname })
+    } catch (_) {}
+  }
 
   function meta(prop) {
     var el = document.querySelector('meta[property="' + prop + '"]')
@@ -80,6 +102,7 @@
 
   function mount() {
     if (window.AppsInToss) return
+    ensureGa()
     // 공유하기 버튼이 여러 곳(예: 룰렛 결과, AI 결과)에 있으면 각각 옆에 붙여요.
     // onclick="shareResult()" 버튼, 또는 data-kakao-share 속성을 단 버튼이 기준이에요.
     document.querySelectorAll('button[onclick="shareResult()"], button[data-kakao-share]').forEach(function (anchor) {
@@ -94,7 +117,8 @@
       var layout = getComputedStyle(anchor.parentElement).display
       if (layout.indexOf('grid') !== -1) btn.style.gridColumn = '1 / -1'
       else if (layout.indexOf('flex') === -1) btn.style.marginTop = '10px'
-      btn.addEventListener('click', function () { shareKakao(anchor) })
+      btn.addEventListener('click', function () { track('kakao'); shareKakao(anchor) })
+      anchor.addEventListener('click', function () { track('native') })
       anchor.insertAdjacentElement('afterend', btn)
     })
   }

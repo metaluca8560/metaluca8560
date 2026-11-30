@@ -25,7 +25,9 @@ let out = src
   .replace(/html \+= `<a href="dream-analyzer-pro\.html"[\s\S]*?<\/a>`/, '')
   // 파비콘/헤더 로고는 번들에 없으므로 제거
   .replace(/\s*<link rel="icon"[^>]*\/>/, '')
-  .replace(/\s*<img src="automation\/logo\.svg"[^>]*\/>/, '');
+  .replace(/\s*<img src="automation\/logo\.svg"[^>]*\/>/, '')
+  // 구글 애널리틱스는 웹 전용 — 미니앱(토스 웹뷰)에서는 측정 ID를 비워 아예 불러오지 않아요
+  .replace("var GA_ID = 'G-EKGYEJEZ1D'", "var GA_ID = ''");
 
 if (out === src) throw new Error('sync.mjs: 변환이 하나도 적용되지 않았어요. 원본 마크업이 바뀌었는지 확인하세요.');
 if (out.includes('dream-analyzer-pro.html')) throw new Error('sync.mjs: 프리미엄 배너가 제거되지 않았어요. 번들에 없는 페이지로 가는 링크가 남으면 토스 에러 화면이 떠요.');
