@@ -76,6 +76,34 @@
     }
   }
 
+  // 버튼에 data-share-canvas="캔버스 id"가 있으면 그 캔버스 그림(예: 숏폼 성적표)을
+  // 카카오 서버에 올려 카드 썸네일로 써요. 실패하면 og:image로 보내요.
+  function canvasFile(id) {
+    return new Promise(function (resolve, reject) {
+      var cv = document.getElementById(id)
+      if (!cv || !cv.toBlob) return reject(new Error('캔버스 없음'))
+      try {
+        cv.toBlob(function (b) {
+          if (!b) return reject(new Error('이미지 변환 실패'))
+          resolve(new File([b], 'share-card.png', { type: 'image/png' }))
+        }, 'image/png')
+      } catch (e) { reject(e) }
+    })
+  }
+
+  async function shareImage(anchor, c) {
+    var id = anchor && anchor.getAttribute('data-share-canvas')
+    if (id) {
+      try {
+        var f = await canvasFile(id)
+        var res = await window.Kakao.Share.uploadImage({ file: [f] })
+        var o = res && res.infos && res.infos.original
+        if (o && o.url) return { url: o.url, width: o.width, height: o.height }
+      } catch (e) { console.log('카드 이미지 업로드 실패, og:image 사용:', e && e.message) }
+    }
+    return { url: c.imageUrl, width: c.imageWidth, height: c.imageHeight }
+  }
+
   async function shareKakao(anchor) {
     var c = shareContent(anchor)
     if (KAKAO_JS_KEY) {
@@ -83,9 +111,10 @@
         await loadSdk()
         if (!window.Kakao.isInitialized()) window.Kakao.init(KAKAO_JS_KEY)
         var link = { webUrl: c.url, mobileWebUrl: c.url }
+        var img = await shareImage(anchor, c)
         window.Kakao.Share.sendDefault({
           objectType: 'feed',
-          content: { title: c.title, description: c.description, imageUrl: c.imageUrl, imageWidth: c.imageWidth, imageHeight: c.imageHeight, link: link },
+          content: { title: c.title, description: c.description, imageUrl: img.url, imageWidth: img.width, imageHeight: img.height, link: link },
           buttons: [{ title: c.buttonTitle, link: link }],
         })
         return
