@@ -51,12 +51,12 @@
     })
   }
 
-  // 공유 문구: 버튼의 data-kakao-share="함수이름" → 페이지의 buildShareText() → 페이지 제목 순
+  // 공유 문구: 버튼의 data-kakao-share="함수이름" → 페이지의 buildShareText() → og:title/og:description 순
   function shareText(anchor) {
     var fn = anchor && anchor.getAttribute('data-kakao-share')
     if (fn && typeof window[fn] === 'function') return window[fn]()
     if (typeof window.buildShareText === 'function') return window.buildShareText()
-    return document.title
+    return (meta('og:title') || document.title) + '\n' + meta('og:description')
   }
 
   function shareContent(anchor) {
@@ -68,6 +68,7 @@
       description: lines.slice(1).join(' ').trim() || meta('og:description'),
       text: text,
       url: url,
+      buttonTitle: (anchor && anchor.getAttribute('data-share-button')) || '나도 해보기',
       imageUrl: meta('og:image'),
       // 크기를 알려 줘야 카톡이 썸네일을 잘라내지 않고 원래 비율(1200x630)로 보여 줘요
       imageWidth: parseInt(meta('og:image:width'), 10) || undefined,
@@ -85,7 +86,7 @@
         window.Kakao.Share.sendDefault({
           objectType: 'feed',
           content: { title: c.title, description: c.description, imageUrl: c.imageUrl, imageWidth: c.imageWidth, imageHeight: c.imageHeight, link: link },
-          buttons: [{ title: '나도 해보기', link: link }],
+          buttons: [{ title: c.buttonTitle, link: link }],
         })
         return
       } catch (e) { console.log('카카오 공유 실패, 대체 공유 사용:', e.message) }
@@ -100,9 +101,50 @@
     } catch (_) { alert('복사에 실패했어요. 주소창의 링크를 직접 공유해 주세요.') }
   }
 
+  // 원래 공유 버튼이 없는 페이지용 "공유 바": <div class="share-bar" data-share-bar></div> 자리에
+  // [공유하기] [💬 카톡 공유] 두 버튼을 만들어요. 문구는 og:title/og:description,
+  // 카톡 카드 버튼 이름은 data-share-button(기본 "나도 해보기")으로 바꿀 수 있어요.
+  function nativeShare(anchor) {
+    var c = shareContent(anchor)
+    if (navigator.share) { navigator.share({ title: c.title, text: c.text, url: c.url }).catch(function () {}); return }
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(c.text + '\n' + c.url)
+        .then(function () { alert('공유 문구와 링크가 복사됐어요!') })
+        .catch(function () {})
+    }
+  }
+
+  function mountBars() {
+    var bars = document.querySelectorAll('[data-share-bar]')
+    if (!bars.length) return
+    if (!document.getElementById('share-bar-style')) {
+      var st = document.createElement('style')
+      st.id = 'share-bar-style'
+      st.textContent = '.share-bar{display:flex;gap:10px;max-width:560px;margin:28px auto;padding:0 16px;box-sizing:border-box}' +
+        '.share-bar button{flex:1;padding:14px 0;border-radius:14px;font-size:15px;font-weight:700;font-family:inherit;' +
+        'cursor:pointer;border:1px solid rgba(128,128,128,.35);background:transparent;color:inherit}'
+      document.head.appendChild(st)
+    }
+    bars.forEach(function (bar) {
+      if (bar.childElementCount) return
+      var nat = document.createElement('button')
+      nat.type = 'button'
+      nat.textContent = '📤 공유하기'
+      nat.addEventListener('click', function () { track('native'); nativeShare(bar) })
+      var kk = document.createElement('button')
+      kk.type = 'button'
+      kk.className = 'kakao-share-btn'
+      kk.textContent = '💬 카톡 공유'
+      kk.style.cssText = 'background:#FEE500;color:#191919;border-color:#FEE500;font-weight:700'
+      kk.addEventListener('click', function () { track('kakao'); shareKakao(bar) })
+      bar.appendChild(nat); bar.appendChild(kk)
+    })
+  }
+
   function mount() {
     if (window.AppsInToss) return
     ensureGa()
+    mountBars()
     // 공유하기 버튼이 여러 곳(예: 룰렛 결과, AI 결과)에 있으면 각각 옆에 붙여요.
     // onclick="shareResult()" 버튼, 또는 data-kakao-share 속성을 단 버튼이 기준이에요.
     document.querySelectorAll('button[onclick="shareResult()"], button[data-kakao-share]').forEach(function (anchor) {

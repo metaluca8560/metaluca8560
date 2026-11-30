@@ -824,6 +824,8 @@ ${summary}
 
 </main>
 
+<div class="share-bar" data-share-bar data-share-button="자세히 보기"></div>
+
 <footer>
   <h4>참고 자료</h4>
   <ul>
@@ -944,6 +946,7 @@ ${eligScript}
   });
 })();
 </script>
+<script src="kakao-share.js" defer></script>
 </body>
 </html>
 `;
