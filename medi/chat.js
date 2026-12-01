@@ -132,6 +132,25 @@ function buildChatCard(data) {
   return el;
 }
 
+// ---------- 내 위치 (세 목록이 같이 씀) ----------
+// 한 번 받은 위치는 5분 동안 다시 쓴다. 실패하면 이유(권한 거부/시간 초과/위치 없음)에 맞게 안내한다.
+let lastCoords = null, lastCoordsAt = 0;
+function locate(listEl, onOk) {
+  if (lastCoords && Date.now() - lastCoordsAt < 5 * 60 * 1000) return onOk(lastCoords.latitude, lastCoords.longitude);
+  navigator.geolocation.getCurrentPosition(
+    (pos) => { lastCoords = pos.coords; lastCoordsAt = Date.now(); onOk(pos.coords.latitude, pos.coords.longitude); },
+    (err) => {
+      const msg = err && err.code === 1
+        ? "위치 권한이 꺼져 있어요. 주소창(또는 브라우저 설정)에서 이 사이트의 위치를 허용한 뒤 다시 눌러주세요."
+        : err && err.code === 3
+          ? "위치를 찾는 데 시간이 오래 걸려요. 잠시 뒤 다시 눌러주세요."
+          : "지금 위치를 확인할 수 없어요. 위치(GPS)가 켜져 있는지 확인한 뒤 다시 눌러주세요.";
+      listEl.innerHTML = `<p class="live-empty">${msg}</p>`;
+    },
+    { timeout: 15000, maximumAge: 5 * 60 * 1000 }
+  );
+}
+
 // ---------- 실시간 병원 목록 ----------
 const liveBtn = document.getElementById("liveBtn");
 const liveList = document.getElementById("liveList");
@@ -146,11 +165,7 @@ liveBtn?.addEventListener("click", () => {
     liveList.innerHTML = `<p class="live-empty">이 기기에서 위치를 쓸 수 없어요. 지도 검색을 이용하세요.</p>`;
     return;
   }
-  navigator.geolocation.getCurrentPosition(
-    (pos) => fetchHospitals(pos.coords.latitude, pos.coords.longitude),
-    () => { liveList.innerHTML = `<p class="live-empty">위치 권한이 없어요. 허용 후 다시 눌러주세요.</p>`; },
-    { timeout: 8000 }
-  );
+  locate(liveList, fetchHospitals);
 });
 
 async function fetchHospitals(lat, lng) {
@@ -203,11 +218,7 @@ pharmacyBtn?.addEventListener("click", () => {
     pharmacyList.innerHTML = `<p class="live-empty">이 기기에서 위치를 쓸 수 없어요. 지도 검색을 이용하세요.</p>`;
     return;
   }
-  navigator.geolocation.getCurrentPosition(
-    (pos) => fetchPharmacies(pos.coords.latitude, pos.coords.longitude),
-    () => { pharmacyList.innerHTML = `<p class="live-empty">위치 권한이 없어요. 허용 후 다시 눌러주세요.</p>`; },
-    { timeout: 8000 }
-  );
+  locate(pharmacyList, fetchPharmacies);
 });
 
 async function fetchPharmacies(lat, lng) {
@@ -237,11 +248,7 @@ genHospBtn?.addEventListener("click", () => {
     genHospList.innerHTML = `<p class="live-empty">이 기기에서 위치를 쓸 수 없어요. 지도 검색을 이용하세요.</p>`;
     return;
   }
-  navigator.geolocation.getCurrentPosition(
-    (pos) => fetchGeneralHospitals(pos.coords.latitude, pos.coords.longitude),
-    () => { genHospList.innerHTML = `<p class="live-empty">위치 권한이 없어요. 허용 후 다시 눌러주세요.</p>`; },
-    { timeout: 8000 }
-  );
+  locate(genHospList, fetchGeneralHospitals);
 });
 
 async function fetchGeneralHospitals(lat, lng) {
