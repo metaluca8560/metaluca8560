@@ -286,13 +286,35 @@ document.querySelectorAll(".find-btn").forEach((btn) => {
     );
   });
 });
+// 휴대폰: 카카오맵 앱을 "내 위치 주변 검색"으로 연다(kakaomap://search?q=…&p=위도,경도).
+//   안드로이드는 intent 주소라 앱이 없으면 자동으로 카카오맵 웹으로 넘어가고,
+//   아이폰은 1.5초 안에 앱으로 넘어가지 않으면 카카오맵 웹으로 연다.
+// PC: 앱이 없으니 좌표 주변 검색이 되는 구글 지도. 위치가 없으면 카카오맵 웹 검색.
+function nearbyMapUrls(q, coords, ua) {
+  const web = "https://map.kakao.com/link/search/" + encodeURIComponent(q);
+  const mobile = /Android|iPhone|iPad|iPod/i.test(ua);
+  if (!coords) return { kind: "web", url: web };
+  const p = `${coords.latitude.toFixed(6)},${coords.longitude.toFixed(6)}`;
+  const path = `search?q=${encodeURIComponent(q)}&p=${p}`;
+  if (/Android/i.test(ua)) {
+    return { kind: "app", url: `intent://${path}#Intent;scheme=kakaomap;package=net.daum.android.map;S.browser_fallback_url=${encodeURIComponent(web)};end`, web };
+  }
+  if (mobile) return { kind: "app-ios", url: "kakaomap://" + path, web };
+  return { kind: "pc", url: `https://www.google.com/maps/search/${encodeURIComponent(q)}/@${coords.latitude},${coords.longitude},15z` };
+}
 function openMap(q, coords) {
-  // 구글 지도 검색: 좌표가 있으면 내 위치 주변, 없으면 일반 검색
-  const url = coords
-    ? `https://www.google.com/maps/search/${encodeURIComponent(q)}/@${coords.latitude},${coords.longitude},15z`
-    : `https://www.google.com/maps/search/${encodeURIComponent(q)}`;
+  const m = nearbyMapUrls(q, coords, navigator.userAgent);
+  if (m.kind === "app" || m.kind === "app-ios") {
+    finderNote.textContent = "카카오맵에서 내 위치 주변을 열었어요. 앱이 없으면 카카오맵 웹으로 열려요.";
+    if (m.kind === "app-ios") {
+      const t = Date.now();
+      setTimeout(() => { if (!document.hidden && Date.now() - t < 3000) location.href = m.web; }, 1500);
+    }
+    location.href = m.url;
+    return;
+  }
   finderNote.textContent = coords ? "내 위치 주변 결과를 새 창에서 열었어요." : "지도 검색을 새 창에서 열었어요.";
-  window.open(url, "_blank", "noopener");
+  window.open(m.url, "_blank", "noopener");
 }
 
 // ================================================================
