@@ -25,5 +25,8 @@ if (html.includes('kakao-share') || html.includes('btn-share')) {
   throw new Error('sync.mjs: 웹 전용 공유 블록이 미니앱 빌드에 남아 있어요. <!-- web-share --> 표시가 바뀌었는지 확인하세요.');
 }
 
+// 리뷰 요청 모듈 주입 (방문 3회차에 한 번만 요청)
+html = html.replace('</head>', '  <script type="module" src="/src/ait-review.js"></script>\n</head>');
+
 writeFileSync(join(here, 'index.html'), html);
 console.log('miniapp-tarot/index.html + public/ generated from ../tarot');

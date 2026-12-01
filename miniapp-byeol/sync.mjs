@@ -53,5 +53,8 @@ if (/(?:href|src)="https?:\/\//.test(html)) {
   throw new Error('sync.mjs: 미니앱 빌드에 외부 링크(href 또는 src)가 남아 있어요. 검수 반려 위험 — 링크를 제거하세요.');
 }
 
+// 리뷰 요청 모듈 주입 (방문 3회차에 한 번만 요청)
+html = html.replace('</head>', '  <script type="module" src="/src/ait-review.js"></script>\n</head>');
+
 writeFileSync(join(here, 'index.html'), html);
 console.log('miniapp-byeol/index.html + public/ generated from huhsame-script/landing/byeol');

@@ -76,3 +76,6 @@ window.AppsInToss = {
   getTossShareLink: () => getTossShareLink('intoss://yongdon-speed'),
   attachAdBanner,
 };
+
+// 리뷰 요청 로직 (방문 3회차에 한 번만)
+import './ait-review.js';
