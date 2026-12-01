@@ -184,7 +184,7 @@ function renderLiveItems(listEl, items, lat, lng, fallbackName) {
       ${h.hours ? `<p class="li-hours">🕐 ${escapeHtml(h.hours)}</p>` : ""}
       <div class="li-actions">
         ${h.tel ? `<a class="li-call" href="tel:${escapeHtml(h.tel)}">📞 ${escapeHtml(h.tel)}</a>` : ""}
-        <a class="li-map" href="https://www.google.com/maps/search/${encodeURIComponent(h.name || fallbackName)}/@${lat},${lng},15z" target="_blank" rel="noopener">🗺 지도</a>
+        <a class="li-map" href="${kakaoMapLink(h, lat, lng, fallbackName)}" target="_blank" rel="noopener">🗺 지도</a>
       </div>
     </div>`).join("");
 }
@@ -255,6 +255,18 @@ async function fetchGeneralHospitals(lat, lng) {
   } catch (err) {
     genHospList.innerHTML = `<p class="live-empty">목록을 불러오지 못했어요. 지도 검색을 이용하세요.</p>`;
   }
+}
+
+// 카카오맵 검색 링크. 이름만 넣으면 다른 지점이 걸릴 수 있어 주소 앞부분(시·도 시·군·구)을 붙인다.
+// 휴대폰에 카카오맵 앱이 있으면 앱으로, 없으면 카카오맵 웹으로 열린다.
+function kakaoMapLink(h, lat, lng, fallbackName) {
+  const name = h.name || fallbackName;
+  const region = (h.address || "").split(/\s+/).slice(0, 2).join(" ");
+  if (!h.name && !region) {
+    // 이름도 주소도 없으면 내 위치 주변 구글 지도 검색으로 (좌표 검색은 카카오 웹 링크가 지원하지 않음)
+    return `https://www.google.com/maps/search/${encodeURIComponent(name)}/@${lat},${lng},15z`;
+  }
+  return "https://map.kakao.com/link/search/" + encodeURIComponent((region ? region + " " : "") + name);
 }
 
 function escapeHtml(s) {
