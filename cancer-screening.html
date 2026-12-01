@@ -188,6 +188,39 @@ strong{color:var(--ink);font-weight:700}
 .btn:hover{opacity:.88}
 .btn.ghost{background:transparent;color:var(--hema)}
 .btn[disabled]{opacity:.4;cursor:not-allowed}
+
+/* ============ 검진기관 찾기 ============ */
+.hmc-pick{display:flex;gap:.5rem}
+.hmc-pick select{
+  flex:1;min-width:0;font-family:inherit;font-size:.95rem;font-weight:600;color:var(--ink);
+  padding:.7rem .75rem;border-radius:11px;border:1.5px solid var(--line-firm);background:var(--ground);
+}
+.hmc-pick select:disabled{opacity:.5}
+.hmc-cx{display:flex;flex-wrap:wrap;gap:.4rem}
+.hmc-cx button{
+  font-family:inherit;font-size:.84rem;font-weight:700;cursor:pointer;padding:.45rem .8rem;border-radius:999px;
+  border:1.5px solid var(--line-firm);background:var(--ground);color:var(--ink-mid);
+}
+.hmc-cx button[aria-pressed="true"]{background:var(--c);border-color:var(--c);color:var(--on-c)}
+.hmc-count{font-size:.88rem;color:var(--ink-mid);margin:0}
+.hmc-count b{color:var(--ink)}
+.hmc-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.5rem}
+.hmc-list li{
+  display:flex;align-items:center;gap:.7rem;padding:.75rem .9rem;border-radius:12px;
+  background:var(--card);border:1px solid var(--line);
+}
+.hmc-list .info{flex:1;min-width:0;display:flex;flex-direction:column;gap:.3rem}
+.hmc-list .nm{font-weight:800;color:var(--ink);font-size:.95rem;word-break:keep-all}
+.hmc-list .ty{font-size:.74rem;font-weight:700;color:var(--ink-soft);margin-left:.35rem}
+.hmc-list .tags{display:flex;flex-wrap:wrap;gap:.25rem}
+.hmc-list .tag{font-size:.7rem;font-weight:700;padding:.1rem .45rem;border-radius:6px;background:var(--c);color:var(--on-c)}
+.hmc-list .map{
+  flex:none;font-size:.8rem;font-weight:700;color:var(--hema);text-decoration:none;white-space:nowrap;
+  padding:.45rem .7rem;border-radius:9px;border:1.5px solid var(--hema);
+}
+.cx-stomach{--c:var(--g1);--on-c:var(--on-g1)} .cx-colon{--c:var(--g3);--on-c:var(--on-g3)}
+.cx-liver{--c:var(--g2);--on-c:var(--on-g2)} .cx-breast{--c:var(--g8);--on-c:var(--on-g8)}
+.cx-cervix{--c:var(--g4);--on-c:var(--on-g4)} .cx-lung{--c:var(--g5);--on-c:var(--on-g5)}
 .said{
   font-size:.84rem;color:var(--ink-soft);line-height:1.65;text-align:center;
   min-height:1.4rem;
@@ -303,6 +336,20 @@ footer a{color:var(--hema)}
     <p class="said" id="said"></p>
   </div>
   <p class="hint">받은 파일을 열면 <strong>다음 차례가 올 때 알려 주도록</strong> 달력에 들어갑니다. 여는 앱은 기기가 정합니다 — 휴대폰이면 기본 캘린더, 윈도우 PC면 대개 아웃룩입니다. <strong>구글 캘린더를 쓰신다면 파일 대신 위 항목마다 붙은 «구글 캘린더에 넣기»가 편합니다.</strong> 어느 쪽이든 서버로 아무것도 보내지 않으니, 기기를 바꾸면 다시 넣으셔야 합니다.</p>
+</section>
+
+<section id="hmcSec">
+  <h2>가까운 검진기관 찾기</h2>
+  <p class="hint">국민건강보험공단이 지정한 암검진 기관 <b id="hmcTotal">7,729</b>곳 중에서 찾습니다. 위에서 출생연도를 넣으면 올해 받을 검진이 미리 골라집니다.</p>
+  <div class="hmc-pick">
+    <select id="hmcSido" aria-label="시·도"><option value="">시·도 고르기</option></select>
+    <select id="hmcGu" aria-label="시·군·구" disabled><option value="">시·군·구</option></select>
+  </div>
+  <div class="hmc-cx" id="hmcCx" role="group" aria-label="받을 검진 (모두 되는 곳만 보기)"></div>
+  <p class="hmc-count" id="hmcCount" role="status" aria-live="polite"></p>
+  <ul class="hmc-list" id="hmcList"></ul>
+  <button type="button" class="btn ghost" id="hmcMore" hidden>더 보기</button>
+  <p class="hint">출처: 국민건강보험공단 「검진기관별 검진유형내역」(공공데이터포털, 2025년 10월 31일 기준). 기관 사정으로 바뀔 수 있으니 <strong>가기 전에 전화로 검진 가능 여부를 확인</strong>하세요. 주소와 전화번호는 «지도»를 누르면 카카오맵에서 볼 수 있습니다.</p>
 </section>
 
 <section>
@@ -481,6 +528,8 @@ footer a{color:var(--hema)}
     icsBtn.disabled = false;
 
     var dueCount = current.filter(function (i) { return i.due; }).length;
+    window.__hmcDue = current.filter(function (i) { return i.due; }).map(function (i) { return i.rule.key; });
+    if (window.hmcPreselect) window.hmcPreselect(window.__hmcDue);
     tally.textContent = '';
     var big = document.createElement('span');
     big.className = 'big';
@@ -707,6 +756,104 @@ footer a{color:var(--hema)}
   });
 
   if (restore()) render();
+})();
+</script>
+<script>
+/* ---------- 가까운 검진기관 찾기 ----------
+   data/hmc/index.json(시·도 목록) → data/hmc/sNN.json(그 시·도의 시·군·구별 기관)을 읽는다.
+   기관 하나 = [이름, 종류 번호, 암 비트(위·대장·간·유방·자궁경부·폐 순)]. 생성: tools/build-hmc-data.mjs */
+(function () {
+  var NAMES = { stomach:'위암', colon:'대장암', liver:'간암', breast:'유방암', cervix:'자궁경부암', lung:'폐암' };
+  var PAGE = 30;
+  var idx = null, sidoData = null, picked = [], shown = PAGE;
+  var $ = function (id) { return document.getElementById(id); };
+  var sidoSel = $('hmcSido'), guSel = $('hmcGu'), cxBox = $('hmcCx'), list = $('hmcList'), more = $('hmcMore'), count = $('hmcCount');
+  function store(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function load(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+
+  function drawCx() {
+    cxBox.textContent = '';
+    (idx ? idx.cancers : Object.keys(NAMES)).forEach(function (k) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'cx-' + k; b.textContent = NAMES[k];
+      b.setAttribute('aria-pressed', picked.indexOf(k) >= 0 ? 'true' : 'false');
+      b.onclick = function () {
+        var i = picked.indexOf(k);
+        if (i >= 0) picked.splice(i, 1); else picked.push(k);
+        shown = PAGE; drawCx(); drawList();
+      };
+      cxBox.appendChild(b);
+    });
+  }
+
+  function drawList() {
+    list.textContent = ''; more.hidden = true;
+    var gu = guSel.value;
+    if (!sidoData || !gu) { count.textContent = sidoSel.value ? '시·군·구를 골라 주세요.' : ''; return; }
+    var need = 0;
+    picked.forEach(function (k) { need |= 1 << idx.cancers.indexOf(k); });
+    var rows = (sidoData[gu] || []).filter(function (r) { return (r[2] & need) === need; });
+    count.innerHTML = '';
+    var b = document.createElement('b'); b.textContent = rows.length + '곳';
+    count.appendChild(document.createTextNode(gu + ' · '));
+    count.appendChild(b);
+    count.appendChild(document.createTextNode(picked.length
+      ? ' (' + picked.map(function (k) { return NAMES[k]; }).join('·') + ' 모두 되는 곳)'
+      : ' (암검진 하는 모든 곳)'));
+    rows.slice(0, shown).forEach(function (r) {
+      var li = document.createElement('li');
+      var info = document.createElement('div'); info.className = 'info';
+      var nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = r[0];
+      var ty = document.createElement('span'); ty.className = 'ty'; ty.textContent = idx.types[r[1]] || '';
+      nm.appendChild(ty);
+      var tags = document.createElement('div'); tags.className = 'tags';
+      idx.cancers.forEach(function (k, bit) {
+        if (!(r[2] & (1 << bit))) return;
+        var t = document.createElement('span'); t.className = 'tag cx-' + k; t.textContent = NAMES[k];
+        tags.appendChild(t);
+      });
+      info.appendChild(nm); info.appendChild(tags);
+      var a = document.createElement('a');
+      a.className = 'map'; a.textContent = '지도'; a.target = '_blank'; a.rel = 'noopener';
+      a.href = 'https://map.kakao.com/link/search/' + encodeURIComponent(sidoSel.value + ' ' + gu + ' ' + r[0]);
+      li.appendChild(info); li.appendChild(a);
+      list.appendChild(li);
+    });
+    if (rows.length > shown) { more.hidden = false; more.textContent = '더 보기 (' + (rows.length - shown) + '곳 남음)'; }
+  }
+
+  function fillGu(keep) {
+    guSel.textContent = '';
+    var o = document.createElement('option'); o.value = ''; o.textContent = '시·군·구'; guSel.appendChild(o);
+    var s = idx.sido.filter(function (x) { return x.name === sidoSel.value; })[0];
+    guSel.disabled = !s;
+    if (!s) { sidoData = null; drawList(); return; }
+    s.gu.forEach(function (g) { var op = document.createElement('option'); op.value = op.textContent = g; guSel.appendChild(op); });
+    count.textContent = '불러오는 중…';
+    fetch('data/hmc/' + s.file).then(function (r) { return r.json(); }).then(function (d) {
+      sidoData = d;
+      if (keep && s.gu.indexOf(keep) >= 0) guSel.value = keep;
+      drawList();
+    }).catch(function () { count.textContent = '목록을 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.'; });
+  }
+
+  sidoSel.onchange = function () { store('hmcSido', sidoSel.value); store('hmcGu', ''); shown = PAGE; fillGu(''); };
+  guSel.onchange = function () { store('hmcGu', guSel.value); shown = PAGE; drawList(); };
+  more.onclick = function () { shown += PAGE; drawList(); };
+
+  // 위 검진 계산 결과가 나오면 올해 받을 검진을 미리 골라 둔다
+  window.hmcPreselect = function (keys) { picked = keys.slice(); shown = PAGE; drawCx(); drawList(); };
+
+  if (window.__hmcDue) picked = window.__hmcDue.slice(); // 페이지를 열 때 이미 계산된 결과가 있으면
+  drawCx();
+  fetch('data/hmc/index.json').then(function (r) { return r.json(); }).then(function (d) {
+    idx = d;
+    $('hmcTotal').textContent = d.total.toLocaleString('ko-KR');
+    d.sido.forEach(function (x) { var o = document.createElement('option'); o.value = o.textContent = x.name; sidoSel.appendChild(o); });
+    drawCx();
+    var sv = load('hmcSido');
+    if (sv && d.sido.some(function (x) { return x.name === sv; })) { sidoSel.value = sv; fillGu(load('hmcGu')); }
+  }).catch(function () { count.textContent = '검진기관 목록을 불러오지 못했어요.'; });
 })();
 </script>
 <script src="kakao-share.js" defer></script>
