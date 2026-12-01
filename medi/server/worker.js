@@ -4,6 +4,7 @@
    엔드포인트
      POST /triage     : AI 문진 (Gemini 또는 Claude 호출)
      GET  /hospitals   : 위치기반 응급/병원 목록 (공공데이터 E-Gen 프록시)
+     GET  /weather     : 지금 날씨 (기상청 초단기실황) — 점심 룰렛이 씀
    비밀키는 서버 환경변수(Secret)로만 두고 절대 프론트에 노출하지 않습니다.
      - GEMINI_API_KEY    : Google AI Studio 무료 키 (있으면 Gemini 사용 — 카드 불필요)
      - ANTHROPIC_API_KEY : Anthropic 키 (Gemini 키가 없을 때 사용)
@@ -82,6 +83,9 @@ export default {
       }
       if (url.pathname === "/hospitals-general" && request.method === "GET") {
         return await handleGeneralHospitals(url, env, cors);
+      }
+      if (url.pathname === "/weather" && request.method === "GET") {
+        return await handleWeather(url, env, cors);
       }
       return json({ error: "not found" }, 404, cors);
     } catch (err) {
@@ -203,6 +207,89 @@ async function handleRecipe(request, env, cors) {
 
   if (env.GEMINI_API_KEY) return await callGemini(env, RECIPE_PROMPT, messages, cors);
   return await callClaude(env, RECIPE_PROMPT, messages, cors);
+}
+
+// ----- 지금 날씨 (기상청 초단기실황) -----
+// 공공데이터포털에서 "기상청_단기예보 ((구)_동네예보) 조회서비스"(VilageFcstInfoService_2.0)를
+// 활용신청하면 같은 DATA_GO_KR_KEY로 동작합니다.
+// 응답: { temp(℃), rain(1시간 강수량 mm), pty(강수형태 코드), label("비"/"눈"/"맑음 또는 흐림" 등) }
+const PTY_LABEL = { 0: "비 안 옴", 1: "비", 2: "비/눈", 3: "눈", 5: "빗방울", 6: "빗방울·눈날림", 7: "눈날림" };
+
+// 위경도 → 기상청 격자(nx, ny). 기상청이 공개한 람베르트 정각원추도법 변환식.
+function toKmaGrid(lat, lon) {
+  const RE = 6371.00877, GRID = 5.0, SLAT1 = 30.0, SLAT2 = 60.0, OLON = 126.0, OLAT = 38.0, XO = 43, YO = 136;
+  const D = Math.PI / 180.0;
+  const re = RE / GRID, slat1 = SLAT1 * D, slat2 = SLAT2 * D, olon = OLON * D, olat = OLAT * D;
+  let sn = Math.tan(Math.PI * 0.25 + slat2 * 0.5) / Math.tan(Math.PI * 0.25 + slat1 * 0.5);
+  sn = Math.log(Math.cos(slat1) / Math.cos(slat2)) / Math.log(sn);
+  let sf = Math.tan(Math.PI * 0.25 + slat1 * 0.5);
+  sf = (Math.pow(sf, sn) * Math.cos(slat1)) / sn;
+  let ro = Math.tan(Math.PI * 0.25 + olat * 0.5);
+  ro = (re * sf) / Math.pow(ro, sn);
+  let ra = Math.tan(Math.PI * 0.25 + lat * D * 0.5);
+  ra = (re * sf) / Math.pow(ra, sn);
+  let theta = lon * D - olon;
+  if (theta > Math.PI) theta -= 2.0 * Math.PI;
+  if (theta < -Math.PI) theta += 2.0 * Math.PI;
+  theta *= sn;
+  return { nx: Math.floor(ra * Math.sin(theta) + XO + 0.5), ny: Math.floor(ro - ra * Math.cos(theta) + YO + 0.5) };
+}
+
+// 초단기실황은 매시 정각 자료가 약 40분 뒤에 올라온다. 45분 전이면 한 시간 앞 자료를 쓴다.
+function kmaBaseTime(now = new Date()) {
+  const kst = new Date(now.getTime() + 9 * 3600 * 1000);
+  if (kst.getUTCMinutes() < 45) kst.setUTCHours(kst.getUTCHours() - 1);
+  const p = (n) => String(n).padStart(2, "0");
+  return {
+    base_date: `${kst.getUTCFullYear()}${p(kst.getUTCMonth() + 1)}${p(kst.getUTCDate())}`,
+    base_time: `${p(kst.getUTCHours())}00`,
+  };
+}
+
+async function handleWeather(url, env, cors) {
+  if (!env.DATA_GO_KR_KEY) return json({ error: "DATA_GO_KR_KEY 미설정" }, 200, cors);
+  const lat = Number(url.searchParams.get("lat"));
+  const lng = Number(url.searchParams.get("lng"));
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return json({ error: "lat/lng 필요" }, 400, cors);
+
+  const { nx, ny } = toKmaGrid(lat, lng);
+  const { base_date, base_time } = kmaBaseTime();
+  const api = new URL("https://apis.data.go.kr/1360000/VilageFcstInfoService_2.0/getUltraSrtNcst");
+  api.searchParams.set("serviceKey", env.DATA_GO_KR_KEY); // 디코딩된 키 권장
+  api.searchParams.set("pageNo", "1");
+  api.searchParams.set("numOfRows", "20");
+  api.searchParams.set("dataType", "JSON");
+  api.searchParams.set("base_date", base_date);
+  api.searchParams.set("base_time", base_time);
+  api.searchParams.set("nx", String(nx));
+  api.searchParams.set("ny", String(ny));
+
+  const res = await fetch(api.toString());
+  if (!res.ok) return json({ error: "data.go.kr " + res.status }, 502, cors);
+  const text = await res.text();
+  // 키 오류·한도 초과는 JSON을 요청해도 XML로 온다
+  if (text.trim().startsWith("<")) {
+    const apiErr = readApiError(text);
+    return json({ error: apiErr ? `data.go.kr ${apiErr.code}: ${apiErr.msg}` : "data.go.kr 응답 형식 오류" }, 502, cors);
+  }
+  let data;
+  try { data = JSON.parse(text); } catch { return json({ error: "data.go.kr 응답 형식 오류" }, 502, cors); }
+  const header = data && data.response && data.response.header;
+  if (!header || header.resultCode !== "00") {
+    return json({ error: `data.go.kr ${header ? header.resultCode + ": " + header.resultMsg : "응답 없음"}` }, 502, cors);
+  }
+  const items = (((data.response.body || {}).items || {}).item) || [];
+  const v = {};
+  for (const it of items) v[it.category] = it.obsrValue;
+  const pty = Number(v.PTY || 0);
+  return json({
+    temp: v.T1H !== undefined ? Number(v.T1H) : null,
+    rain: v.RN1 !== undefined ? Number(v.RN1) : 0,
+    pty,
+    label: PTY_LABEL[pty] || "",
+    base: `${base_date} ${base_time}`,
+    grid: { nx, ny },
+  }, 200, cors);
 }
 
 // ----- 위치기반 병원/응급 목록 (공공데이터 E-Gen) -----

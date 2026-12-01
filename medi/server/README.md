@@ -9,6 +9,7 @@
 | `GET /hospitals?lat=&lng=&type=` | 위치기반 응급/병원 목록 — 공공데이터 E-Gen 프록시 |
 | `GET /pharmacies?lat=&lng=` | 위치기반 가까운 약국 목록(거리순) — 공공데이터 국립중앙의료원 약국정보 프록시 |
 | `GET /hospitals-general?lat=&lng=&dept=` | 위치기반 일반 병원·의원 목록(거리순, dept는 선택적 진료과목코드) — 공공데이터 심평원 병원정보서비스 프록시 |
+| `GET /weather?lat=&lng=` | 지금 날씨(기온·강수) — 기상청 초단기실황 프록시. 점심 룰렛(`lunch-picker.html`)이 씀 |
 
 키는 **서버 환경변수(Secret)** 로만 두고 절대 프론트/깃에 올리지 않습니다.
 
@@ -20,6 +21,7 @@
    - `/hospitals`용: "국립중앙의료원_전국 응급의료기관 정보 조회 서비스" (`ErmctInfoInqireService`)
    - `/pharmacies`용: "국립중앙의료원_전국 약국 정보 조회 서비스" (`ErmctInsttInfoInqireService`)
    - `/hospitals-general`용: "건강보험심사평가원_병원정보서비스" (`hospInfoServicev2`)
+   - `/weather`용: "기상청_단기예보 ((구)_동네예보) 조회서비스" (`VilageFcstInfoService_2.0`)
 
 ## 배포 (이 폴더에서)
 ```bash
