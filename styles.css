@@ -553,3 +553,12 @@ a.svc-link:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(124,
 @media (prefers-reduced-motion: reduce) {
   .reveal { opacity: 1; transform: none; transition: none; }
 }
+
+/* Works 묶음 제목 (2026-12-20) */
+.row-group { font-size: 1.02rem; font-weight: 800; margin: 34px 0 12px; display: flex; align-items: baseline; gap: 10px; }
+.row-group:first-of-type { margin-top: 8px; }
+.row-group span { font-size: 0.78rem; font-weight: 500; color: var(--muted); }
+.row-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+@media (min-width: 720px) { .row-grid { grid-template-columns: 1fr 1fr; } }
+.row-soon { opacity: .6; cursor: default; }
+.row-soon .row-go { font-size: 0.75rem; font-weight: 700; white-space: nowrap; }
